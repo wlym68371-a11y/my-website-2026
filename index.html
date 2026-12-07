@@ -112,7 +112,216 @@ font-weight:600;margin-bottom:12px}
 </style>
 
 </head>  
-<body>  <div class="bg-glow glow1"></div>  
+<body> 
+<style>
+.wheel-section {
+  text-align: center;
+  direction: rtl;
+  color: white;
+  padding: 25px 12px;
+  background: #111827;
+  border-radius: 20px;
+  font-family: Arial;
+}
+
+.wheel-section h2 {
+  color: #f5c75e;
+  font-size: 27px;
+}
+
+.wheel-section p {
+  line-height: 1.8;
+  color: #ddd;
+}
+
+.wheel-box {
+  width: min(300px, 85vw);
+  aspect-ratio: 1;
+  margin: 35px auto;
+  position: relative;
+}
+
+#wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 7px solid #e8bd5b;
+  box-shadow: 0 0 25px #d6ad5166;
+}
+
+.pointer {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  border-left: 17px solid transparent;
+  border-right: 17px solid transparent;
+  border-top: 35px solid white;
+}
+
+.wheel-btn {
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg,#a97820,#f5d477);
+  color: #211707;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.wheel-btn:disabled {
+  opacity: .6;
+}
+
+#wheelResult {
+  display: none;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #e8bd5b;
+  border-radius: 14px;
+}
+
+#wheelAmount {
+  color: #f5c75e;
+  font-size: 34px;
+  font-weight: bold;
+}
+</style>
+
+<div class="wheel-section">
+
+  <div style="font-size:48px">🎁</div>
+
+  <h2>عجلة الحظ الذهبية</h2>
+
+  <p>
+    اكتشف المبلغ الافتراضي الذي ستختاره
+    لك عجلة الحظ بشكل عشوائي
+  </p>
+
+  <div class="wheel-box">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="600" height="600"></canvas>
+  </div>
+
+  <button class="wheel-btn" id="spinButton">
+    🎡 ابدأ الدوران
+  </button>
+
+  <div id="wheelResult">
+    <h3>نتيجة الدوران</h3>
+    <div id="wheelAmount"></div>
+    <p>المبلغ افتراضي ولا يمثل جائزة نقدية مؤكدة.</p>
+    <button class="wheel-btn" onclick="continueWheel()">
+      متابعة ←
+    </button>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("wheel");
+  const ctx = canvas.getContext("2d");
+  const values = [50,100,250,500,750,1000,1500,2000];
+  const colors = ["#b88932","#302316"];
+  const arc = Math.PI * 2 / values.length;
+
+  let rotation = 0;
+  let spinning = false;
+  let selected = 0;
+
+  function draw() {
+    const c = 300;
+    ctx.clearRect(0,0,600,600);
+
+    values.forEach((value,i) => {
+      const start = rotation + i*arc - Math.PI/2;
+
+      ctx.beginPath();
+      ctx.moveTo(c,c);
+      ctx.arc(c,c,285,start,start+arc);
+      ctx.closePath();
+
+      ctx.fillStyle = colors[i%2];
+      ctx.fill();
+      ctx.strokeStyle = "#f5d477";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(c,c);
+      ctx.rotate(start+arc/2);
+      ctx.fillStyle = "white";
+      ctx.font = "bold 27px Arial";
+      ctx.textAlign = "right";
+      ctx.fillText(value+"$",245,10);
+      ctx.restore();
+    });
+
+    ctx.beginPath();
+    ctx.arc(c,c,40,0,Math.PI*2);
+    ctx.fillStyle="#f5c75e";
+    ctx.fill();
+    ctx.fillStyle="#211707";
+    ctx.font="bold 25px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("★",c,c+9);
+  }
+
+  draw();
+
+  document.getElementById("spinButton")
+  .addEventListener("click", () => {
+    if(spinning) return;
+
+    spinning = true;
+    const button = document.getElementById("spinButton");
+    button.disabled = true;
+    document.getElementById("wheelResult").style.display="none";
+
+    const start = performance.now();
+    const initial = rotation;
+    const extra = Math.PI*2*(6+Math.random()*4);
+    const target = initial+extra;
+    const duration = 5000;
+
+    function animate(now) {
+      const progress = Math.min((now-start)/duration,1);
+      const ease = 1-Math.pow(1-progress,4);
+
+      rotation = initial+(target-initial)*ease;
+      draw();
+
+      if(progress<1) {
+        requestAnimationFrame(animate);
+      } else {
+        const angle = ((rotation % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+        selected = Math.floor(
+          ((Math.PI*2 - angle - Math.PI/2 + Math.PI*2) %
+          (Math.PI*2))/arc
+        ) % values.length;
+
+        document.getElementById("wheelAmount").textContent =
+          values[selected].toLocaleString()+"$";
+
+        document.getElementById("wheelResult").style.display="block";
+        spinning=false;
+      }
+    }
+
+    requestAnimationFrame(animate);
+  });
+
+  window.continueWheel = function() {
+    alert("انتهت تجربة عجلة الحظ");
+  };
+})();
+</script>
+ <div class="bg-glow glow1"></div>  
 <div class="bg-glow glow2"></div>  <!-- ⚠️⚠️ ضع رابط Discord Webhook هنا ⚠️⚠️ -->  <script> 
 </script>  <div class="app">  
   <div class="logo">  
